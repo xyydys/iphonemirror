@@ -2079,7 +2079,7 @@ std::uint32_t IM_CALL im_session_interpolation_target(iPhoneMirror::SessionHandl
 
 using PreviewRecordingHandle = std::shared_ptr<iPhoneMirror::renderer::PreviewRecording>;
 void* IM_CALL im_session_open_preview_recording(iPhoneMirror::SessionHandle handle, unsigned width, unsigned height) {
-    if (width < 2 || height < 2 || width > 3840 || height > 2160 || ((width | height) & 1U)) return nullptr;
+    if (!iPhoneMirror::renderer::PreviewRecording::valid_size(width, height)) return nullptr;
     try {
         const auto context = find_multi_session(handle);
         if (!context) return nullptr;

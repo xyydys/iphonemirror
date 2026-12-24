@@ -39,8 +39,8 @@ internal enum SourceCardFields
 internal sealed record RecordingPreferences(uint Width, uint Height, int FrameRate, int BitrateKbps,
     bool FollowPreview, int AudioOffsetMs)
 {
-    internal bool IsValid => Width is >= 160 and <= 3840 && Height is >= 160 and <= 2160 &&
-        (Width & 1) == 0 && (Height & 1) == 0 && FrameRate is >= 10 and <= 60 &&
+    internal bool IsValid => MediaOutputRequest.IsValidSize(MediaOutputKind.Recording, Width, Height) &&
+        FrameRate is >= 10 and <= 60 &&
         BitrateKbps is >= 500 and <= 50000 &&
         AudioOffsetMs is >= -MediaOutputRequest.MaxAudioOffsetMs and <= MediaOutputRequest.MaxAudioOffsetMs;
 }

@@ -8390,11 +8390,12 @@ internal sealed partial class MainViewModel : INotifyPropertyChanged
         if (SavedRecordingFor(source) is { } saved)
             return StartRecordingAsync(saved.Width, saved.Height, saved.FollowPreview ? 30 : saved.FrameRate,
                 saved.BitrateKbps, source, followPreview: saved.FollowPreview, deviceAudioOffsetMs: saved.AudioOffsetMs);
-        var size = SuggestedMediaOutputSize();
+        var size = SuggestedRecordingSize();
         if (!DeviceViewModel.IsMediaCastUdid(source) && _sessions.Get(source)?.Handle is { IsClosed: false, IsInvalid: false } handle)
         {
             var status = _captureStatusReader(handle);
-            if (status.Width > 0 && status.Height > 0) size = FitMediaOutputSize(status.Width, status.Height);
+            if (status.Width > 0 && status.Height > 0)
+                size = MediaOutputRequest.FitRecordingSize(status.Width, status.Height);
         }
         return StartRecordingAsync(size.Width, size.Height, 30, 6000, source);
     }
@@ -8681,6 +8682,18 @@ internal sealed partial class MainViewModel : INotifyPropertyChanged
 
     internal (uint Width, uint Height) SuggestedMediaOutputSize()
     {
+        var (width, height) = PreviewOutputSize();
+        return FitMediaOutputSize(width, height);
+    }
+
+    internal (uint Width, uint Height) SuggestedRecordingSize()
+    {
+        var (width, height) = PreviewOutputSize();
+        return MediaOutputRequest.FitRecordingSize(width, height);
+    }
+
+    private (uint Width, uint Height) PreviewOutputSize()
+    {
         var state = CurrentDeviceSession;
         var width = SourceVideoWidth;
         var height = SourceVideoHeight;
@@ -8701,7 +8714,7 @@ internal sealed partial class MainViewModel : INotifyPropertyChanged
             width = 1280;
             height = 720;
         }
-        return FitMediaOutputSize(width, height);
+        return (width, height);
     }
 
     private static (uint Width, uint Height) FitMediaOutputSize(uint width, uint height)

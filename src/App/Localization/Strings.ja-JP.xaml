@@ -1309,6 +1309,7 @@
     <system:String x:Key="FfmpegEncoderUnavailable">互換性のあるFFmpegのH.264エンコーダーがありません。</system:String>
     <system:String x:Key="FfmpegProtocolUnavailable">選択したFFmpegの出力プロトコルは利用できません。</system:String>
     <system:String x:Key="MediaOutputInvalidDimensions">出力サイズは偶数にしてください。幅は160～3840、高さは160～2160です。</system:String>
+    <system:String x:Key="RecordingInvalidDimensions">録画サイズは偶数にしてください。各辺は160～3840、総画素数は3840×2160以下です。</system:String>
     <system:String x:Key="MediaOutputDestinationRequired">出力先またはサーバーのアドレスを指定してください。</system:String>
     <system:String x:Key="MediaOutputRtmpAddressRequired">rtmp://またはrtmps://のアドレスを入力してください。</system:String>
     <system:String x:Key="MediaOutputSrtAddressRequired">srt://のアドレスを入力してください。</system:String>

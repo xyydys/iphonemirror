@@ -548,17 +548,23 @@ internal static partial class Program
         var window = new MediaOutputSettingsWindow((MainViewModel)fixture.Vm, previewOnly: true);
         try
         {
-            foreach (var (width, height, valid) in new[] {
-                (160, 160, true), (3840, 2160, true), (159, 160, false),
-                (161, 160, false), (3842, 2160, false), (160, 2162, false) })
+            // Recordings accept one UHD frame in either orientation. Streams
+            // keep the landscape bounds.
+            foreach (var (width, height, recordingValid, streamValid) in new[] {
+                (160, 160, true, true), (3840, 2160, true, true), (159, 160, false, false),
+                (161, 160, false, false), (3842, 2160, false, false), (160, 2162, true, false),
+                (1326, 2880, true, false), (2160, 3840, true, false), (1326, 2881, false, false),
+                (160, 3842, false, false), (3840, 2162, false, false), (3840, 3840, false, false) })
             {
-                foreach (var (follow, interpolate) in new[] { (false, false), (true, false), (false, true) })
+                foreach (var (follow, interpolate, streaming) in new[] {
+                    (false, false, false), (true, false, false), (false, true, true), (false, false, true) })
                 {
+                    var valid = streaming ? streamValid : recordingValid;
                     var accepted = window.TryReadOutputSettings(new TextBox { Text = width.ToString() },
                         new TextBox { Text = height.ToString() }, new TextBox { Text = follow || interpolate ? "" : "30" },
-                        new TextBox { Text = "6000" }, out _, out _, out var fps, out _, follow, interpolate);
+                        new TextBox { Text = "6000" }, out _, out _, out var fps, out _, follow, interpolate, streaming);
                     InteractionAssert(accepted == valid && (!accepted || fps == (interpolate ? 90 : follow ? 0 : 30)),
-                        $"Output size {width}x{height} validation failed (follow={follow}, interpolate={interpolate}).");
+                        $"Output size {width}x{height} validation failed (follow={follow}, interpolate={interpolate}, streaming={streaming}).");
                 }
             }
             var auth = MediaOutputService.DescribeOutputError("[whip] HTTP error 401 Unauthorized");

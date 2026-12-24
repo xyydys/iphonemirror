@@ -1309,6 +1309,7 @@
     <system:String x:Key="FfmpegEncoderUnavailable">没有可用的兼容 FFmpeg H.264 编码器。</system:String>
     <system:String x:Key="FfmpegProtocolUnavailable">FFmpeg 不支持所选输出协议。</system:String>
     <system:String x:Key="MediaOutputInvalidDimensions">输出宽高必须为偶数，宽度为 160–3840，高度为 160–2160。</system:String>
+    <system:String x:Key="RecordingInvalidDimensions">录制宽高必须为偶数，单边为 160–3840，且总像素不超过 3840×2160。</system:String>
     <system:String x:Key="MediaOutputDestinationRequired">请指定输出位置或服务器地址。</system:String>
     <system:String x:Key="MediaOutputRtmpAddressRequired">请输入 rtmp:// 或 rtmps:// 地址。</system:String>
     <system:String x:Key="MediaOutputSrtAddressRequired">请输入 srt:// 地址。</system:String>

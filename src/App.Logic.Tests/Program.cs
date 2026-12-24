@@ -360,6 +360,8 @@ static async Task VerifyStreamingModesAsync()
         await ThrowsAsync<ArgumentOutOfRangeException>(() =>
             service.StartAsync(1, original with { FrameRate = 90 }, capabilities),
             $"{kind} without opt-in retains the original frame-rate range");
+        Equal(false, MediaOutputRequest.IsValidSize(kind, 1326, 2880),
+            $"{kind} keeps the landscape UHD height bound");
     }
 
     var recording = new MediaOutputRequest(MediaOutputKind.Recording, "capture.mp4", 1280, 720, 29, 7312);
@@ -5223,6 +5225,26 @@ Sequence(["-hide_banner", "-loglevel", "warning", "-nostdin",
         "-y", "capture.mp4"],
     recordingArguments,
     "recording opens the audio pipe before stdin video and keeps stable mapping");
+
+foreach (var (width, height, valid) in new[] {
+    (1326U, 2880U, true), (2160U, 3840U, true), (3840U, 2160U, true), (2880U, 2880U, true),
+    (3840U, 2162U, false), (3840U, 3840U, false), (1326U, 3842U, false),
+    (1327U, 2880U, false), (158U, 2880U, false) })
+    Equal(valid, MediaOutputRequest.IsValidSize(MediaOutputKind.Recording, width, height),
+        $"recording size {width}x{height}");
+foreach (var (source, expected) in new[] {
+    ((1326U, 2880U), (1326U, 2880U)), ((994U, 2160U), (994U, 2160U)), ((1179U, 2556U), (1178U, 2556U)),
+    ((2064U, 2752U), (2064U, 2752U)), ((5120U, 2880U), (3840U, 2160U)), ((3840U, 3840U), (2880U, 2880U)) })
+{
+    var fitted = MediaOutputRequest.FitRecordingSize(source.Item1, source.Item2);
+    Equal(expected, fitted, $"default recording size for {source}");
+    Equal(true, MediaOutputRequest.IsValidSize(MediaOutputKind.Recording, fitted.Width, fitted.Height),
+        $"default recording size for {source} is accepted");
+}
+Sequence(["-video_size", "1326x2880"], MediaOutputService.BuildArguments(
+        new MediaOutputRequest(MediaOutputKind.Recording, "portrait.mp4", 1326, 2880, 60, 20000),
+        ffmpegCapabilities).SkipWhile(argument => argument != "-video_size").Take(2),
+    "portrait recording keeps its native height");
 
 var softwareRecordingArguments = MediaOutputService.BuildArguments(
     new MediaOutputRequest(MediaOutputKind.Recording, "software.mp4", 1280, 720,

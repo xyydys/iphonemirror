@@ -7900,7 +7900,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     {
         stride = 0;
         if (requestedWidth < 2 || requestedHeight < 2 ||
-            requestedWidth > 3840 || requestedHeight > 2160)
+            MediaOutputRequest.ExceedsFrameLimit(requestedWidth, requestedHeight))
             return null;
 
         if (!Dispatcher.CheckAccess())

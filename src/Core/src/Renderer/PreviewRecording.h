@@ -24,6 +24,13 @@ public:
         Pending = 0, Original = 1, Generated = 2, Done = 3,
         Unavailable = -1, Overloaded = -2, BadTimestamp = -3
     };
+    // One UHD frame in either orientation, matching MediaOutputRequest.
+    static constexpr bool valid_size(unsigned width, unsigned height) noexcept {
+        return width >= 2 && width <= 3840 && height >= 2 && height <= 3840 &&
+            ((width | height) & 1U) == 0 &&
+            static_cast<std::uint64_t>(width) * height <= 3840ULL * 2160;
+    }
+
     const unsigned width, height, bytes;
     PreviewRecording(unsigned w, unsigned h)
         : width(w), height(h), bytes(w*h*3/2),

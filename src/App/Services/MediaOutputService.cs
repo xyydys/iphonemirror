@@ -31,6 +31,40 @@ internal sealed record MediaOutputRequest(
 {
     internal const int MaxAudioOffsetMs = 1000;
     internal const int InterpolatedStreamRate = 90;
+    internal const uint MinSide = 160;
+    internal const uint MaxSide = 3840;
+    internal const uint MaxStreamHeight = 2160;
+    // One UHD frame. Every stage of the output pipeline is sized for it, in
+    // either orientation.
+    internal const ulong MaxPixels = 3840UL * 2160;
+
+    internal static bool ExceedsFrameLimit(uint width, uint height) =>
+        width > MaxSide || height > MaxSide || (ulong)width * height > MaxPixels;
+
+    // Recordings may use the native portrait height of a phone. Live streams
+    // keep the landscape UHD bounds that streaming services accept.
+    internal static bool IsValidSize(MediaOutputKind kind, uint width, uint height) =>
+        width >= MinSide && height >= MinSide && ((width | height) & 1) == 0 &&
+        !ExceedsFrameLimit(width, height) &&
+        (kind == MediaOutputKind.Recording || height <= MaxStreamHeight);
+
+    internal static string InvalidSizeMessageKey(MediaOutputKind kind) =>
+        kind == MediaOutputKind.Recording ? "RecordingInvalidDimensions" : "MediaOutputInvalidDimensions";
+
+    internal static (uint Width, uint Height) FitRecordingSize(uint width, uint height)
+    {
+        if (ExceedsFrameLimit(width, height))
+        {
+            var scale = Math.Min(Math.Min((double)MaxSide / width, (double)MaxSide / height),
+                Math.Sqrt(MaxPixels / ((double)width * height)));
+            // Round down so the result stays inside the pixel limit. The
+            // epsilon keeps exact ratios such as 0.75 from losing a pixel.
+            width = (uint)Math.Floor(width * scale + 1e-6);
+            height = (uint)Math.Floor(height * scale + 1e-6);
+        }
+        return (Math.Max(MinSide, width & ~1U), Math.Max(MinSide, height & ~1U));
+    }
+
     internal int OutputRate => Kind != MediaOutputKind.Recording && InterpolateStream
         ? InterpolatedStreamRate : FrameRate;
 }
@@ -1496,9 +1530,9 @@ internal sealed class MediaOutputService : IMediaOutputSession
             throw new InvalidOperationException(LocalizationService.Get("FfmpegEncoderUnavailable"));
         if (!capabilities.Supports(request.Kind))
             throw new InvalidOperationException(LocalizationService.Get("FfmpegProtocolUnavailable"));
-        if (request.Width is < 160 or > 3840 || request.Height is < 160 or > 2160 ||
-            (request.Width & 1) != 0 || (request.Height & 1) != 0)
-            throw new ArgumentOutOfRangeException(nameof(request), LocalizationService.Get("MediaOutputInvalidDimensions"));
+        if (!MediaOutputRequest.IsValidSize(request.Kind, request.Width, request.Height))
+            throw new ArgumentOutOfRangeException(nameof(request),
+                LocalizationService.Get(MediaOutputRequest.InvalidSizeMessageKey(request.Kind)));
         if ((!request.InterpolateStream && request.FrameRate is < 10 or > 60) ||
             request.BitrateKbps is < 500 or > 50000)
             throw new ArgumentOutOfRangeException(nameof(request));

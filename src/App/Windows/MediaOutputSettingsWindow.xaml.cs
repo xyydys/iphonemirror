@@ -19,6 +19,7 @@ public partial class MediaOutputSettingsWindow : IPhoneMirror.UI.Controls.Rounde
     private bool _discardPromptOpen;
     private readonly HashSet<string> _promptedRecordingPaths = new(StringComparer.OrdinalIgnoreCase);
     private (uint Width, uint Height)? _lastDefaultSize;
+    private (uint Width, uint Height)? _lastDefaultRecordingSize;
     private (uint Width, uint Height)? _lastDefaultCameraSize;
     private readonly CancellationTokenSource _microphoneCancellation = new();
     private bool _microphoneRefreshRunning;
@@ -116,7 +117,7 @@ public partial class MediaOutputSettingsWindow : IPhoneMirror.UI.Controls.Rounde
         RestoreAudioOffsets();
         SetFeedback("");
         var draft = source is null ? null : _drafts.GetValueOrDefault(source);
-        _lastDefaultSize = null;
+        _lastDefaultSize = _lastDefaultRecordingSize = null;
         ApplyPreviewOutputDefaults(force: true);
         if (draft is not null)
         {
@@ -180,7 +181,7 @@ public partial class MediaOutputSettingsWindow : IPhoneMirror.UI.Controls.Rounde
     private void OnResetRecordingPreferences(object sender, RoutedEventArgs e)
     {
         if (!CanEditRecordingPreferences || !StoreRecordingPreferences(null)) return;
-        var size = _viewModel.SuggestedMediaOutputSize();
+        var size = _viewModel.SuggestedRecordingSize();
         RecordWidthBox.Text = size.Width.ToString();
         RecordHeightBox.Text = size.Height.ToString();
         RecordOffsetBox.Text = "0";
@@ -316,11 +317,13 @@ public partial class MediaOutputSettingsWindow : IPhoneMirror.UI.Controls.Rounde
     {
         if (!IsLoaded && !force) return;
         var size = _viewModel.SuggestedMediaOutputSize();
+        var recordingSize = _viewModel.SuggestedRecordingSize();
         var cameraSize = _viewModel.SuggestedVirtualCameraSize();
         var previous = _lastDefaultSize;
-        var updateRecording = force || MainViewModel.SavedRecordingFor(_draftSource) is null && (previous is null ||
-            (RecordWidthBox.Text == previous.Value.Width.ToString() &&
-             RecordHeightBox.Text == previous.Value.Height.ToString()));
+        var updateRecording = force || MainViewModel.SavedRecordingFor(_draftSource) is null &&
+            (_lastDefaultRecordingSize is not { } previousRecording ||
+             (RecordWidthBox.Text == previousRecording.Width.ToString() &&
+              RecordHeightBox.Text == previousRecording.Height.ToString()));
         var updateStreaming = force || previous is null ||
             (StreamWidthBox.Text == previous.Value.Width.ToString() &&
              StreamHeightBox.Text == previous.Value.Height.ToString());
@@ -334,8 +337,8 @@ public partial class MediaOutputSettingsWindow : IPhoneMirror.UI.Controls.Rounde
 
         if (updateRecording)
         {
-            RecordWidthBox.Text = size.Width.ToString();
-            RecordHeightBox.Text = size.Height.ToString();
+            RecordWidthBox.Text = recordingSize.Width.ToString();
+            RecordHeightBox.Text = recordingSize.Height.ToString();
         }
         if (updateStreaming)
         {
@@ -345,6 +348,7 @@ public partial class MediaOutputSettingsWindow : IPhoneMirror.UI.Controls.Rounde
         SelectVirtualCameraResolution(cameraSize.Width, cameraSize.Height,
             updateVirtualCamera);
         _lastDefaultSize = size;
+        _lastDefaultRecordingSize = recordingSize;
         _lastDefaultCameraSize = cameraSize;
     }
 
@@ -534,7 +538,7 @@ public partial class MediaOutputSettingsWindow : IPhoneMirror.UI.Controls.Rounde
         var interpolateStream = StreamInterpolateBox.IsChecked == true;
         if (!TryReadOutputSettings(StreamWidthBox, StreamHeightBox, StreamFpsBox,
                 StreamBitrateBox, out var width, out var height, out var fps, out var bitrate,
-                interpolateStream: interpolateStream))
+                interpolateStream: interpolateStream, streaming: true))
             return;
         var kind = StreamProtocolBox.SelectedIndex switch
         {
@@ -770,17 +774,23 @@ public partial class MediaOutputSettingsWindow : IPhoneMirror.UI.Controls.Rounde
 
     internal bool TryReadOutputSettings(TextBox widthBox, TextBox heightBox,
         TextBox fpsBox, TextBox bitrateBox, out uint width, out uint height,
-        out int fps, out int bitrate, bool followPreview = false, bool interpolateStream = false)
+        out int fps, out int bitrate, bool followPreview = false, bool interpolateStream = false,
+        bool streaming = false)
     {
         width = height = 0;
         fps = interpolateStream ? MediaOutputRequest.InterpolatedStreamRate : 0;
         bitrate = 0;
-        if (uint.TryParse(widthBox.Text, out width) &&
-            uint.TryParse(heightBox.Text, out height) &&
-            (interpolateStream || followPreview || int.TryParse(fpsBox.Text, out fps)) &&
+        // Every streaming protocol shares the same size bounds.
+        var kind = streaming || interpolateStream ? MediaOutputKind.Rtmp : MediaOutputKind.Recording;
+        var sizeParsed = uint.TryParse(widthBox.Text, out width) & uint.TryParse(heightBox.Text, out height);
+        if (!sizeParsed || !MediaOutputRequest.IsValidSize(kind, width, height))
+        {
+            // Name the size limits instead of listing every field.
+            SetFeedback(LocalizationService.Get(MediaOutputRequest.InvalidSizeMessageKey(kind)), StatusTone.Warning);
+            return false;
+        }
+        if ((interpolateStream || followPreview || int.TryParse(fpsBox.Text, out fps)) &&
             int.TryParse(bitrateBox.Text, out bitrate) &&
-            width is >= 160 and <= 3840 && height is >= 160 and <= 2160 &&
-            (width & 1U) == 0 && (height & 1U) == 0 &&
             (interpolateStream || followPreview || fps is >= 10 and <= 60) &&
             bitrate is >= 500 and <= 50000)
             return true;

@@ -311,6 +311,8 @@ Set **Device audio offset (ms)** separately for recording and streaming before s
 
 Click **Save recording settings** to remember the resolution, frame rate, bitrate, whether to follow the DLSS preview, and device audio offset for the current device. These settings apply when you reopen the recording tab, restart Mirract or use the recording shortcut. Select the microphone separately. **Restore defaults** clears the saved settings for this device and restores the preview size, fixed 30 fps, 6000 kbps and zero offset.
 
+The default recording size matches the preview. Width and height must be even, with at most 3840 per side and 3840×2160 pixels in total, so a phone can be recorded at its native portrait height. A size larger than the preview adds no detail, and fixed-rate recordings gain black borders.
+
 When recording at the preview frame rate, **Stop mirroring** waits for recording to finish before releasing the preview. An unexpected disconnect can still leave a partial file.
 
 If USB video keeps updating but audio packets stop for about four seconds, Projection settings show a warning until audio resumes. When a game uses the phone microphone, try the experimental Bluetooth audio input for OBS. The app leaves the audio route unchanged unless you switch it.

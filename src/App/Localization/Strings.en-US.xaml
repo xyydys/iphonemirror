@@ -1309,6 +1309,7 @@
     <system:String x:Key="FfmpegEncoderUnavailable">A compatible FFmpeg H.264 encoder is unavailable.</system:String>
     <system:String x:Key="FfmpegProtocolUnavailable">The selected FFmpeg output protocol is unavailable.</system:String>
     <system:String x:Key="MediaOutputInvalidDimensions">Output dimensions must be even: width 160–3840 and height 160–2160.</system:String>
+    <system:String x:Key="RecordingInvalidDimensions">Recording dimensions must be even, 160–3840 per side, and no more than 3840×2160 pixels in total.</system:String>
     <system:String x:Key="MediaOutputDestinationRequired">Specify an output location or server address.</system:String>
     <system:String x:Key="MediaOutputRtmpAddressRequired">Enter an rtmp:// or rtmps:// address.</system:String>
     <system:String x:Key="MediaOutputSrtAddressRequired">Enter an srt:// address.</system:String>

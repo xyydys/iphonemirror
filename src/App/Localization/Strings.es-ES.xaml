@@ -1300,6 +1300,7 @@
     <system:String x:Key="FfmpegEncoderUnavailable">No hay un codificador H.264 de FFmpeg compatible disponible.</system:String>
     <system:String x:Key="FfmpegProtocolUnavailable">El protocolo de salida de FFmpeg seleccionado no está disponible.</system:String>
     <system:String x:Key="MediaOutputInvalidDimensions">Las dimensiones de salida deben ser pares: ancho de 160 a 3840 y alto de 160 a 2160.</system:String>
+    <system:String x:Key="RecordingInvalidDimensions">Las dimensiones de grabación deben ser pares, de 160 a 3840 por lado y sin superar 3840×2160 píxeles en total.</system:String>
     <system:String x:Key="MediaOutputDestinationRequired">Indica una ubicación de salida o una dirección de servidor.</system:String>
     <system:String x:Key="MediaOutputRtmpAddressRequired">Escribe una dirección rtmp:// o rtmps://.</system:String>
     <system:String x:Key="MediaOutputSrtAddressRequired">Escribe una dirección srt://.</system:String>

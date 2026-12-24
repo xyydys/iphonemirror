@@ -164,8 +164,8 @@ internal static partial class Program
             WaitReviewTask(shortcutRecording);
             InteractionAssert(shortcutRecording.Result.Success && secondRecording.SessionHandle == 812 &&
                 vm.IsRecordingSource(otherDevice) && vm.SelectedDevice?.Udid == "parallel-output-test" &&
-                secondRecording.LastRequest is { Width: 972, Height: 2160, FrameRate: 30, BitrateKbps: 6000 },
-                "The recording shortcut must target its preview without changing the primary selection.");
+                secondRecording.LastRequest is { Width: 1080, Height: 2400, FrameRate: 30, BitrateKbps: 6000 },
+                "The recording shortcut must target its preview at native portrait size without changing the primary selection.");
             WaitReviewTask(vm.StopRecordingAsync(otherDevice));
             pendingPaths.Clear();
             var missing = vm.StartRecordingAsync(160, 160, 30, 6000, "closed-preview");

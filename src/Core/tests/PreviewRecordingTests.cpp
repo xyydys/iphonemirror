@@ -57,5 +57,21 @@ int main() {
     if (racing.read(data.data(),data.size(),time,expected,0)!=PreviewRecording::Generated ||
         time!=1301 || expected!=1 || racing.read(data.data(),data.size(),time,expected,0)!=PreviewRecording::Done ||
         time<1301 || expected!=1) return 20;
+    if (!PreviewRecording::valid_size(1326,2880) || !PreviewRecording::valid_size(2160,3840) ||
+        !PreviewRecording::valid_size(3840,2160) || PreviewRecording::valid_size(3840,2162) ||
+        PreviewRecording::valid_size(1326,3842) || PreviewRecording::valid_size(3842,1080) ||
+        PreviewRecording::valid_size(1327,2880) || PreviewRecording::valid_size(0,2)) return 21;
+    // A native portrait frame keeps every row through a padded readback.
+    PreviewRecording portrait(1326,2880);
+    const unsigned pitch = 1408, rows = 2880*3/2;
+    std::vector<unsigned char> source(std::size_t(pitch)*rows, 0xEE), frame(portrait.bytes);
+    for (unsigned y=0;y<rows;++y)
+        for (unsigned x=0;x<1326;++x) source[std::size_t(y)*pitch+x] = static_cast<unsigned char>((x+y*7)%200);
+    if (!portrait.arm(1000) || !portrait.reserve() || !portrait.accept(1100,true)) return 22;
+    portrait.publish(source.data(),pitch,1100,false);
+    if (portrait.read(frame.data(),portrait.bytes,time,expected,0)!=PreviewRecording::Original) return 23;
+    for (unsigned y=0;y<rows;++y)
+        for (unsigned x=0;x<1326;++x)
+            if (frame[std::size_t(y)*1326+x] != (x+y*7)%200) return 24;
     std::puts("Preview recording: per-Present events, row pitch, no-loss drain, cutoff, overflow and time ordering passed.");
 }
