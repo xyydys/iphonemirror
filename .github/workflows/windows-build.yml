@@ -6,7 +6,7 @@ run-name: >-
 
 on:
   push:
-    branches: [main]
+    branches: [main, portrait-recording-height]
   pull_request:
   workflow_dispatch:
     inputs:
